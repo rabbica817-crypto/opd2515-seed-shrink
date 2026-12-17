@@ -1,0 +1,38 @@
+name: shrink-data-seed
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      gib:
+        description: "Target APFS container size (GiB)"
+        required: true
+        default: "181"
+
+jobs:
+  shrink:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Shrink APFS Data seed
+        run: |
+          set -euo pipefail
+          TARGET="${{ github.event.inputs.gib || '181' }}"
+          echo "Target: ${TARGET} GiB"
+          python3 shrink_seed.py --gib "${TARGET}" seed-306g.dbr seed-${TARGET}g.dbr
+      - name: Show result
+        run: |
+          set -euo pipefail
+          ls -l seed-*.dbr
+          shasum -a 256 seed-*.dbr
+          cat seed-*.json
+      - name: Upload shrunk seed
+        uses: actions/upload-artifact@v4
+        with:
+          name: shrunk-data-seed
+          path: |
+            seed-*.dbr
+            seed-*.json
+          retention-days: 7
