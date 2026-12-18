@@ -1,0 +1,35 @@
+name: grow-data-seed
+
+on:
+  workflow_dispatch:
+    inputs:
+      gib:
+        description: "Target APFS container size (GiB, must be > 2)"
+        required: true
+        default: "150"
+
+jobs:
+  grow:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Grow APFS Data seed (official grow_data_seed.py)
+        run: |
+          set -euo pipefail
+          TARGET="${{ github.event.inputs.gib || '150' }}"
+          echo "Target: ${TARGET} GiB"
+          python3 grow_data_seed.py --gib "${TARGET}" data-ram2g.dbr "data-${TARGET}g.dbr"
+      - name: Show result
+        run: |
+          set -euo pipefail
+          ls -l data-*g.dbr
+          shasum -a 256 data-*g.dbr | tee data-seed.sha256
+      - name: Upload grown seed
+        uses: actions/upload-artifact@v4
+        with:
+          name: grown-data-seed
+          path: |
+            data-*g.dbr
+            data-seed.sha256
+          retention-days: 7
